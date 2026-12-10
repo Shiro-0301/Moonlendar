@@ -176,6 +176,10 @@
     <div class="modal-box">
       <h3>설정</h3>
       <div class="setting-row">
+        <span id="accountLabel">로그인하지 않음</span>
+        <button id="loginBtn" class="small-btn">Google로 로그인</button>
+      </div>
+      <div class="setting-row">
         <span>테마</span>
         <select id="themeSelect">
           <option value="light">라이트</option>
@@ -229,6 +233,9 @@ const events = saved ? JSON.parse(saved) : {};
 
 function saveEvents() {
   localStorage.setItem("events", JSON.stringify(events));
+  if (window.syncToCloud) {
+    window.syncToCloud();
+  }
 }
 function sortEvents(list) {
   list.sort(function (a, b) {
@@ -257,7 +264,17 @@ const appSettings = Object.assign({}, defaultSettings, savedSettings ? JSON.pars
 
 function saveSettings() {
   localStorage.setItem("settings", JSON.stringify(appSettings));
+  if (window.syncToCloud) {
+    window.syncToCloud();
+  }
 }
+
+window.calendarApp = {
+  events: events,
+  settings: appSettings,
+  render: renderCalendar,
+  applySettings: applySettings
+};
 
 function applySettings() {
   document.body.classList.toggle("dark", appSettings.theme === "dark");
@@ -542,6 +559,169 @@ applySettings();
 renderCalendar();                                        // 3. 실행
 
   </script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
+  import { getFirestore, doc, setDoc, onSnapshot }
+    from "https://www.gstatic.com/firebasejs/13.1.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAfuZNZt4CtyySAQUWwWCo1M3TpgMJ3FUI",
+    authDomain: "moonlendar-74d82.firebaseapp.com",
+    projectId: "moonlendar-74d82",
+    storageBucket: "moonlendar-74d82.firebasestorage.app",
+    messagingSenderId: "430131625380",
+    appId: "1:430131625380:web:a8c81aeaca9332988a5531"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const calApp = window.calendarApp;
+
+  const loginBtn = document.getElementById("loginBtn");
+  const accountLabel = document.getElementById("accountLabel");
+
+  let currentUser = null;
+  let unsubscribe = null;
+  let timer = null;
+
+  // ----- 일정 합치기 도구 -----
+  function sameItem(a, b) {
+    return a.text === b.text && a.noTime === b.noTime && a.start === b.start &&
+           a.end === b.end && a.color === b.color;
+  }
+
+  function mergeEvents(base, extra) {
+    for (const key of Object.keys(extra)) {
+      if (!base[key]) {
+        base[key] = [];
+      }
+      for (const item of extra[key]) {
+        if (!base[key].some(function (x) { return sameItem(x, item); })) {
+          base[key].push(item);
+        }
+      }
+    }
+  }
+
+  // 서버에서 받은 내용을 화면과 이 브라우저에 반영하기
+  function applyCloudData(data, cloudEvents) {
+    for (const key of Object.keys(calApp.events)) {
+      delete calApp.events[key];
+    }
+    Object.assign(calApp.events, cloudEvents);
+    localStorage.setItem("events", JSON.stringify(calApp.events));
+    if (data.settingsJson) {
+      Object.assign(calApp.settings, JSON.parse(data.settingsJson));
+      localStorage.setItem("settings", JSON.stringify(calApp.settings));
+    }
+    calApp.applySettings();
+    calApp.render();
+  }
+
+  // ----- 5단계: 서버에 저장하기 -----
+  window.syncToCloud = function () {
+    if (!currentUser) {
+      return;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(async function () {
+      if (!currentUser) {
+        return;
+      }
+      try {
+        await setDoc(doc(db, "users", currentUser.uid), {
+          eventsJson: JSON.stringify(calApp.events),
+          settingsJson: JSON.stringify(calApp.settings),
+          updatedAt: Date.now()
+        });
+      } catch (e) {
+        console.error(e);
+        alert("서버에 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+      }
+    }, 600);
+  };
+
+  // ----- 4단계: 로그인 상태 지켜보기 + 5단계: 서버에서 불러오기 -----
+  onAuthStateChanged(auth, function (user) {
+    currentUser = user;
+    if (unsubscribe) {
+      unsubscribe();
+      unsubscribe = null;
+    }
+
+    if (!user) {
+      accountLabel.textContent = "로그인하지 않음";
+      loginBtn.textContent = "Google로 로그인";
+      return;
+    }
+
+    accountLabel.textContent = user.displayName || user.email;
+    loginBtn.textContent = "로그아웃";
+
+    let first = true;
+    unsubscribe = onSnapshot(doc(db, "users", user.uid), function (snap) {
+      if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) {
+        return;
+      }
+      try {
+        if (first) {
+          first = false;
+          if (!snap.exists()) {
+            localStorage.setItem("syncedUid", user.uid);
+            window.syncToCloud();
+          } else {
+            const data = snap.data();
+            const cloudEvents = JSON.parse(data.eventsJson || "{}");
+            let needUpload = false;
+            if (localStorage.getItem("syncedUid") !== user.uid) {
+              mergeEvents(cloudEvents, calApp.events);
+              localStorage.setItem("syncedUid", user.uid);
+              needUpload = true;
+            }
+            applyCloudData(data, cloudEvents);
+            if (needUpload) {
+              window.syncToCloud();
+            }
+          }
+        } else if (snap.exists()) {
+          const data = snap.data();
+          applyCloudData(data, JSON.parse(data.eventsJson || "{}"));
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }, function (error) {
+      console.error(error);
+      alert("서버에서 일정을 불러오지 못했어요.");
+    });
+  });
+
+  // ----- 로그인/로그아웃 버튼 -----
+  loginBtn.onclick = async function () {
+    if (currentUser) {
+      await signOut(auth);
+      localStorage.removeItem("syncedUid");
+      if (confirm("이 브라우저에 남아 있는 일정도 지울까요?\n(계정에 저장된 일정은 그대로 남아 있어요)")) {
+        for (const key of Object.keys(calApp.events)) {
+          delete calApp.events[key];
+        }
+        localStorage.setItem("events", JSON.stringify(calApp.events));
+        calApp.render();
+      }
+      return;
+    }
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (e) {
+      console.error(e);
+      alert("로그인하지 못했어요. (" + e.code + ")");
+    }
+  };
+</script>
 </body>
 </html>
 
