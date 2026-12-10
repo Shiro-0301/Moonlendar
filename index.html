@@ -130,6 +130,38 @@
     body.dark .modal-box select { background: #14172b; color: #e6e8f5; border: 1px solid #2f3560; }
     body.dark #cancelBtn { color: #9aa0c8; }
     body.dark .color-btn.selected { border-color: #ffffff; }
+    .nav #todayBtn { width: auto; height: 32px; border-radius: 16px; padding: 0 14px;
+                     font-size: 14px; margin-left: 8px; }
+    .more { font-size: 12px; margin-top: 6px; cursor: pointer; font-weight: 500; }
+    .more:hover { text-decoration: underline; }
+    #calendar .cell .more { color: #6b7094; }
+    body.dark #calendar .cell .more { color: #9aa0c8; }
+    .small-btn { border: 1px solid #d5d8ea; background: white; border-radius: 8px;
+                 padding: 6px 10px; cursor: pointer; font-size: 13px; }
+    .small-btn:hover { background: #eceefa; }
+    body.dark .small-btn { background: #14172b; color: #e6e8f5; border-color: #2f3560; }
+    body.dark .small-btn:hover { background: #2f3560; }
+
+    .account-card { background: #f5f6fb; border: 1px solid #e3e5f0; border-radius: 12px;
+                    padding: 14px; margin: 0 0 14px; }
+    .account-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .account-photo { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+    .account-name { font-weight: 600; font-size: 14px; }
+    .account-sub { font-size: 12px; color: #6b7094; margin-top: 2px; word-break: break-all; }
+    .login-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+                 padding: 10px 14px; border: 1px solid #d5d8ea; border-radius: 10px; background: white;
+                 color: #2b2f4a; font-size: 14px; font-weight: 600; cursor: pointer;
+                 transition: background 0.15s, box-shadow 0.15s; }
+    .login-btn:hover { background: #f0f2fb; box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+    .login-btn .login-icon { display: flex; }
+    .login-btn.logged-in { background: transparent; color: #6b7094; font-weight: 500; }
+    .login-btn.logged-in .login-icon { display: none; }
+
+    body.dark .account-card { background: #232850; border-color: #2f3560; }
+    body.dark .account-sub { color: #9aa0c8; }
+    body.dark .login-btn { background: #14172b; color: #e6e8f5; border-color: #2f3560; }
+    body.dark .login-btn:hover { background: #2f3560; }
+    body.dark .login-btn.logged-in { background: transparent; color: #9aa0c8; }
 
     @media (max-width: 800px) {
       #layout { grid-template-columns: 1fr; }
@@ -167,6 +199,7 @@
       <button id="prev">‹</button>
       <h1 id="title"></h1>
       <button id="next">›</button>
+      <button id="todayBtn">오늘</button>
     </div>
     <div id="calendar"></div>
   </main>
@@ -175,9 +208,25 @@
   <div id="settings" class="hidden">
     <div class="modal-box">
       <h3>설정</h3>
-      <div class="setting-row">
-        <span id="accountLabel">로그인하지 않음</span>
-        <button id="loginBtn" class="small-btn">Google로 로그인</button>
+      <div class="account-card">
+        <div class="account-top">
+          <img id="accountPhoto" class="account-photo" alt="" referrerpolicy="no-referrer" hidden>
+          <div>
+            <div id="accountLabel" class="account-name">로그인하지 않음</div>
+            <div id="accountSub" class="account-sub">로그인하면 여러 기기에서 일정이 동기화돼요</div>
+          </div>
+        </div>
+        <button id="loginBtn" class="login-btn">
+          <span class="login-icon">
+            <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            </svg>
+          </span>
+          <span id="loginText">Google로 로그인</span>
+        </button>
       </div>
       <div class="setting-row">
         <span>테마</span>
@@ -194,6 +243,14 @@
         <span>달 모양 표시</span>
         <input type="checkbox" id="showMoon">
       </div>
+      <div class="setting-row">
+        <span>데이터 백업</span>
+        <div>
+          <button id="exportBtn" class="small-btn">내보내기</button>
+          <button id="importBtn" class="small-btn">불러오기</button>
+        </div>
+      </div>
+      <input type="file" id="importFile" accept=".json" hidden>
       <div class="modal-buttons">
         <button id="closeSettings">닫기</button>
       </div>
@@ -257,6 +314,8 @@ function sortEvents(list) {
 let selectedKey = null;
 let selectedColor = "#3e63dd";
 let editingIndex = null;
+const MAX_NOTES = 3;
+let expandedKey = null;
 
 const defaultSettings = { theme: "light", todayColor: "#ffe9a8", showMoon: true };
 const savedSettings = localStorage.getItem("settings");
@@ -382,7 +441,9 @@ function renderCalendar() {                              // 1. 시작
     
     if (events[key]) {
       sortEvents(events[key]);
-      for (let i = 0; i < events[key].length; i++) {
+        const limit = (expandedKey === key) ? events[key].length : MAX_NOTES;
+        const shown = Math.min(limit, events[key].length);
+        for (let i = 0; i < shown; i++) {
         const item = events[key][i];
         const note = document.createElement("div");
         let label = item.text;
@@ -435,7 +496,31 @@ function renderCalendar() {                              // 1. 시작
 
         div.appendChild(note);
       }
+
+      if (events[key].length > MAX_NOTES) {
+        const more = document.createElement("div");
+        more.className = "more";
+        if (expandedKey === key) {
+          more.textContent = "접기";
+          more.onclick = function (e) {
+            e.stopPropagation();
+            expandedKey = null;
+            renderCalendar();
+          };
+        } else {
+          more.textContent = "+" + (events[key].length - MAX_NOTES) + "개 더보기";
+          more.onclick = function (e) {
+            e.stopPropagation();
+            expandedKey = key;
+            renderCalendar();
+          };
+        }
+        div.appendChild(more);
+      }
     }
+  
+
+
     
     div.onclick = function () {
       editingIndex = null;
@@ -554,6 +639,87 @@ document.getElementById("saveBtn").onclick = function () {
   document.getElementById("modal").classList.add("hidden");
   renderCalendar();
 };
+  document.getElementById("todayBtn").onclick = function () {
+    const t = new Date();
+    year = t.getFullYear();
+    month = t.getMonth();
+    renderCalendar();
+};
+
+  document.getElementById("eventText").onkeydown = function (e) {
+    if (e.key === "Enter" && !e.isComposing) {
+      document.getElementById("saveBtn").click();
+  }
+};
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      document.getElementById("modal").classList.add("hidden");
+      document.getElementById("settings").classList.add("hidden");
+  }
+});
+
+for (const id of ["modal", "settings"]) {
+  document.getElementById(id).onclick = function (e) {
+    if (e.target === this) {
+      this.classList.add("hidden");
+    }
+  };
+}
+
+document.getElementById("exportBtn").onclick = function () {
+  const data = { app: "Moonlendar", version: 1, events: events, settings: appSettings };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const d = new Date();
+  const stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "moonlendar-backup-" + stamp + ".json";
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+document.getElementById("importBtn").onclick = function () {
+  document.getElementById("importFile").click();
+};
+
+document.getElementById("importFile").onchange = function () {
+  const file = this.files[0];
+  if (!file) {
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function () {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || typeof data.events !== "object" || data.events === null) {
+        throw new Error("invalid");
+      }
+      if (!confirm("현재 일정이 백업 파일의 내용으로 바뀝니다. 계속할까요?")) {
+        return;
+      }
+      for (const key of Object.keys(events)) {
+        delete events[key];
+      }
+      Object.assign(events, data.events);
+      if (data.settings) {
+        Object.assign(appSettings, data.settings);
+        saveSettings();
+      }
+      saveEvents();
+      applySettings();
+      renderCalendar();
+      alert("불러오기를 마쳤어요");
+    } catch (e) {
+      alert("올바른 백업 파일이 아니에요");
+    }
+  };
+  reader.readAsText(file);
+  this.value = "";
+};
 
 applySettings();
 renderCalendar();                                        // 3. 실행
@@ -583,6 +749,9 @@ renderCalendar();                                        // 3. 실행
 
   const loginBtn = document.getElementById("loginBtn");
   const accountLabel = document.getElementById("accountLabel");
+  const loginText = document.getElementById("loginText");
+  const accountPhoto = document.getElementById("accountPhoto");
+  const accountSub = document.getElementById("accountSub");
 
   let currentUser = null;
   let unsubscribe = null;
@@ -655,12 +824,21 @@ renderCalendar();                                        // 3. 실행
 
     if (!user) {
       accountLabel.textContent = "로그인하지 않음";
-      loginBtn.textContent = "Google로 로그인";
+      accountSub.textContent = "로그인하면 여러 기기에서 일정이 동기화돼요";
+      accountPhoto.hidden = true;
+      loginText.textContent = "Google로 로그인";
+      loginBtn.classList.remove("logged-in");
       return;
     }
 
-    accountLabel.textContent = user.displayName || user.email;
-    loginBtn.textContent = "로그아웃";
+    accountLabel.textContent = user.displayName || "내 계정";
+    accountSub.textContent = user.email || "";
+    if (user.photoURL) {
+      accountPhoto.src = user.photoURL;
+      accountPhoto.hidden = false;
+    }
+    loginText.textContent = "로그아웃";
+    loginBtn.classList.add("logged-in");
 
     let first = true;
     unsubscribe = onSnapshot(doc(db, "users", user.uid), function (snap) {
